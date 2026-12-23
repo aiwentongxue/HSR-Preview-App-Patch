@@ -66,7 +66,7 @@ def main():
         broken.write_bytes(b"invalid")
         call("install","--msu",broken,ok=False)
         need(not dest.exists() and not list(tmp.glob(".hsr-preview-*")),"失败后留下了半成品")
-        for label,key in (("1.0.0","HSR_TEST_V100_APP"),("1.1.0","HSR_TEST_V110_APP"),("1.2.0","HSR_TEST_V120_APP")):
+        for label,key in (("1.0.0","HSR_TEST_V100_APP"),("1.1.0","HSR_TEST_V110_APP"),("1.2.0","HSR_TEST_V120_APP"),("1.2.1","HSR_TEST_V121_APP")):
             old=os.environ.get(key)
             if not old:
                 continue

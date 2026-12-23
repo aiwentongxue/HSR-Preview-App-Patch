@@ -19,17 +19,30 @@ import (
 // without passing the GUI's pipe handles to any long-lived Wine services.
 type forwarded struct{ file *os.File }
 
-func (w forwarded) Write(b []byte) (int, error) { return w.file.Write(b) }
-func runWithOutput(cmd *exec.Cmd) error {
+func (w forwarded) Write(b []byte) (int, error) {
+	n, e := w.file.Write(b)
+	if errors.Is(e, syscall.EPIPE) {
+		return len(b), nil
+	}
+	return n, e
+}
+
+func runWithOutput(cmd *exec.Cmd, w exitWatch, signals <-chan os.Signal) error {
 	cmd.Stdout = forwarded{os.Stdout}
 	cmd.Stderr = forwarded{os.Stderr}
 	cmd.WaitDelay = 700 * time.Millisecond
-	e := cmd.Run()
+	if e := cmd.Start(); e != nil {
+		return e
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	e := w.watch(cmd.Process, done, signals)
 	if errors.Is(e, exec.ErrWaitDelay) && cmd.ProcessState != nil && cmd.ProcessState.Success() {
 		return nil
 	}
 	return e
 }
+
 func windows(p string) string { return "Z:" + strings.ReplaceAll(p, "/", `\`) }
 func diskPath(p, name string) (string, error) {
 	if name == "" || strings.ContainsAny(name, "\r\n\x00") {
@@ -157,7 +170,7 @@ func runSession(args []string) (err error) {
 			exePath = requested
 		}
 	}
-	l, e := lock(support)
+	l, e := sessionLock(support, noGame, 12*time.Second)
 	if e != nil {
 		return e
 	}
@@ -181,7 +194,7 @@ func runSession(args []string) (err error) {
 	}
 	// Do not abandon a live game if Preview exits before its Wine child.
 	signals := make(chan os.Signal, 4)
-	signal.Notify(signals, syscall.SIGINT, syscall.SIGHUP, syscall.SIGTERM)
+	signal.Notify(signals, syscall.SIGINT, syscall.SIGHUP, syscall.SIGTERM, syscall.SIGPIPE)
 	defer signal.Stop(signals)
 	s, e := prepare(p, backend)
 	if e != nil {
@@ -245,22 +258,7 @@ func runSession(args []string) (err error) {
 		}
 		return nil
 	}
-	// The original executable runs directly under winewrapper, never through a
-	// second Windows launcher. Keep user arguments, replacing only wait/working dir.
-	argv := []string{"--wait-children"}
-	for i := 0; i < len(opts); i++ {
-		switch opts[i] {
-		case "--no-wait", "--wait-children", "--no-convert":
-			continue
-		case "--workdir", "--start-verb", "--start-class", "--start-mime":
-			i++
-			continue
-		default:
-			argv = append(argv, opts[i])
-		}
-	}
-	argv = append(argv, "--workdir", exePath[:strings.LastIndex(exePath, `\`)+1], "--run", "--", exePath)
-	argv = append(argv, gameArguments(backend, extra)...)
+	argv := launchArguments(opts, exePath, backend, extra)
 	info := fmt.Sprintf("%s %s %s", game.version, filepath.Base(p), backend)
 	if backend == "d3dmetal" {
 		info += " Metal4 drawable=" + pool + " queue=" + queue
@@ -278,9 +276,34 @@ func runSession(args []string) (err error) {
 	logEvent("直接启动 " + info + " msync=" + sync)
 	cmd := run(argv)
 	cmd.Dir = filepath.Dir(game.exe)
-	e = runWithOutput(cmd)
+	e = runWithOutput(cmd, wineWatch(p), signals)
+	if handoff := waitForHandoff(gamePID, 2*time.Second); handoff != nil {
+		return handoff
+	}
 	logEvent(fmt.Sprintf("进程结束 %s (%v)", info, e))
 	return e
+}
+
+func launchArguments(opts []string, exePath, backend string, extra []string) []string {
+	// The original executable runs directly under winewrapper, never through a
+	// second Windows launcher. Keep user arguments, replacing only wait/working dir.
+	// The default --run waits for StarRail.exe itself. A web view or crash
+	// reporter must not extend the lifetime of the mapping indefinitely.
+	var argv []string
+	for i := 0; i < len(opts); i++ {
+		switch opts[i] {
+		case "--no-wait", "--wait-children", "--wait", "--no-convert":
+			continue
+		case "--workdir", "--start-verb", "--start-class", "--start-mime":
+			i++
+			continue
+		default:
+			argv = append(argv, opts[i])
+		}
+	}
+	argv = append(argv, "--workdir", exePath[:strings.LastIndex(exePath, `\`)+1], "--run", "--", exePath)
+	argv = append(argv, gameArguments(backend, extra)...)
+	return argv
 }
 
 // The DXMT session occasionally presents malformed skinned geometry for a

@@ -188,7 +188,10 @@ func lock(support string) (*os.File, error) {
 	}
 	if e = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); e != nil {
 		f.Close()
-		return nil, fmt.Errorf("另一个补丁操作正在运行")
+		if errors.Is(e, syscall.EWOULDBLOCK) {
+			return nil, errBusy
+		}
+		return nil, fmt.Errorf("无法锁定补丁目录 (%w)", e)
 	}
 	return f, nil
 }

@@ -18,7 +18,8 @@ type previousRelease struct {
 var releases = map[string]previousRelease{
 	"1.0.0": {"7ce999705dee8ae15f87c85a5130850c9ae53735371d7608ce5e1e29e84882a9", "v100"},
 	"1.1.0": {"f5309bf0a06f5662e7f0db1146ba25d0f936cc0c0d740ad4d63ca23fbef4a236", "v110"},
-	"1.2.0": {"eaf1206afbbc63faf7bff7a675a352fee8f1c25362c7963879efe9859f448c1f", "v110"}, // v1.1.0 and v1.2.0 share the graphics payload.
+	"1.2.0": {"eaf1206afbbc63faf7bff7a675a352fee8f1c25362c7963879efe9859f448c1f", "v110"},
+	"1.2.1": {"f70f4b4ba26c6bc4f4d1ab91fe6171782a6fcbbe992e35fd9fe57930ea4c4cc6", "v110"},
 }
 
 const previousLauncher = "792d5962205f1afac0b7453104b8e0a3fc9936d196315c7ce6b193fce3187bbe"

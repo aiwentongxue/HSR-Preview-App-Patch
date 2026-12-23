@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	version     = "1.2.1"
+	version     = "1.2.2"
 	product     = "HSR-Preview-App-Patch"
 	build       = "27.0.0.41428"
 	runtimePath = "Contents/SharedSupport/CrossOver"
@@ -75,7 +75,7 @@ func run(args []string) error {
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" || args[0] == "help" {
 		say("HSR Preview App Patch %s · 国服 PC · CrossOver Preview %s", version, build)
 		say("可在操作名后加 --app 路径，默认使用 /Applications/CrossOver Preview.app")
-		say("install [--msu 文件]   只在原版旁生成独立副本（不覆盖）\nupgrade [--msu 文件]   备份并更新已验证的 v1.0.0、v1.1.0 或 v1.2.0 副本\ncheck-game 路径        只读核对当前游戏目录或 StarRail.exe\nstatus                 检查官方原版与副本\nrecover                空闲时恢复中断的临时映射\nprofile smooth|latency  D3DMetal 流畅优先或低延迟\ndoctor --bottle 名称   用副本进行离线图形测试")
+		say("install [--msu 文件]   只在原版旁生成独立副本（不覆盖）\nupgrade [--msu 文件]   备份并更新已验证的 v1.0.0、v1.1.0、v1.2.0 或 v1.2.1 副本\ncheck-game 路径        只读核对当前游戏目录或 StarRail.exe\nstatus                 检查官方原版与副本\nrecover                空闲时恢复中断的临时映射\nprofile smooth|latency  D3DMetal 流畅优先或低延迟\ndoctor --bottle 名称   用副本进行离线图形测试")
 		return nil
 	}
 	if os.Geteuid() == 0 {
@@ -156,7 +156,12 @@ func run(args []string) error {
 	if args[0] != "recover" && args[0] != "install" && args[0] != "upgrade" {
 		return fmt.Errorf("未知操作，请查看 --help")
 	}
-	l, e := lock(support)
+	var l *os.File
+	if args[0] == "recover" {
+		l, e = sessionLock(support, noGame, 12*time.Second)
+	} else {
+		l, e = lock(support)
+	}
 	if e != nil {
 		return e
 	}
@@ -208,18 +213,6 @@ func validateBottle(c string) error {
 	}
 	if !idPattern.MatchString(bottleID(c)) {
 		return fmt.Errorf("源容器标识无效")
-	}
-	return nil
-}
-func noGame() error {
-	lines, e := exec.Command("/bin/ps", "-axo", "comm=").Output()
-	if e != nil {
-		return fmt.Errorf("无法确认游戏进程状态")
-	}
-	for _, s := range strings.Split(string(lines), "\n") {
-		if strings.HasSuffix(strings.ToLower(strings.TrimSpace(s)), "starrail.exe") {
-			return fmt.Errorf("检测到正在运行的 StarRail.exe，请先正常退出游戏")
-		}
 	}
 	return nil
 }

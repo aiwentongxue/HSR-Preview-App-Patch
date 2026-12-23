@@ -4,13 +4,13 @@
 
 ## 下载
 
-[下载 v1.2.1 安装包（DMG）](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/download/v1.2.1/HSR-Preview-App-Patch-v1.2.1.dmg) · [全部版本](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases) · [验证记录](docs/VERIFICATION.md)
+[下载 v1.2.2 安装包（DMG）](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/download/v1.2.2/HSR-Preview-App-Patch-v1.2.2.dmg) · [全部版本](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases) · [验证记录](docs/VERIFICATION.md)
 
 适用于 Apple 芯片 Mac、macOS 27、CrossOver Preview `27.0.0.41428` 和 ARM64 Windows 10 容器。游戏常规更新后，继续在副本中直接运行 `StarRail.exe` 即可。
 
 ## 使用
 
-**从 v1.0.0、v1.1.0 或 v1.2.0 更新**时，先正常退出游戏和星穹铁道副本。选择官方原版，点**更新副本**。工具核验旧版签名和组件后从官方原版生成 v1.2.1，并完整保留旧版。点「更多」→「查看旧版备份」可找到它。更新需要原版和补丁数据目录位于同一个 APFS 卷。遇到未恢复的临时映射，请先使用原工具恢复。
+**从 v1.0.0、v1.1.0、v1.2.0 或 v1.2.1 更新**时，先正常退出游戏和星穹铁道副本。选择官方原版，点**更新副本**。工具核验旧版签名和组件后从官方原版生成 v1.2.2，并完整保留旧版。点「更多」→「查看旧版备份」可找到它。更新需要原版和补丁数据目录位于同一个 APFS 卷。遇到未恢复的临时映射，请先使用原工具恢复。
 
 **首次生成**按以下步骤操作。
 
@@ -46,6 +46,15 @@
 | 图形 | Preview 内置 D3DMetal 4.0 beta 4 或 DXMT |
 
 直接运行游戏才会触发补丁。从米哈游启动器间接启动、运行其他游戏及使用旧版专用容器的 `HSR.exe` 均保留原有路径。保留旧工具创建的专用容器时，请继续用旧工具的方式启动。
+
+## 强制退出后重新启动
+
+v1.2.2 只等待游戏主进程。游戏退出后，后台网页或崩溃报告程序可以继续运行，补丁会还原本次临时映射。若启动器因 Wine 服务中断而卡住，补丁会连续两次确认游戏已退出、目标容器的 Wine 服务已停止，再检查一次进程列表，只结束自己启动的 `winewrapper.exe`。如果游戏发生进程切换，会等接替的游戏进程退出后再恢复。
+
+- 上一轮还在还原文件时，重新运行会等待最多约 12 秒。检测到 `StarRail.exe` 仍在运行时，先退出游戏。
+- 容器中还有其他程序时，请在 Preview 中正常退出它们。需要手动恢复时，使用「更多」→「恢复中断的临时映射」。
+- `.lock` 文件在正常退出后也会保留。请勿删除它或 `Sessions` 内的文件。旧版已启动的会话需要先完成恢复，再更新副本。
+- 此修复处理强制退出后无法重新启动的问题。登录页卡住的原因仍待确认。
 
 ## DLSS 和渲染精度
 
