@@ -1,0 +1,9 @@
+/dist/
+/payload/
+/tools/hsr-preview-app-patch
+/.build/
+.DS_Store
+*.log
+/tools/hsr-preview-app-patch.sha256
+/本机实测/
+__pycache__/
