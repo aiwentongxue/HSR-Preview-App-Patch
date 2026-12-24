@@ -9,6 +9,27 @@ import (
 	"time"
 )
 
+func TestPreviewVersionPair(t *testing.T) {
+	a := join(temp(t), appName)
+	for _, tc := range []struct {
+		date, number string
+		accept       bool
+	}{
+		{"20261223", "27.0.0.41531", true},
+		{"20261211", "27.0.0.41428", false},
+		{"20261223", "27.0.0.41428", false},
+		{"20261211", "27.0.0.41531", false},
+		{"20261223", "27.0.0.41532", false},
+	} {
+		p := `<plist version="1.0"><dict><key>CFBundleVersion</key><string>` + tc.number +
+			`</string><key>CFBundleShortVersionString</key><string>` + tc.date + `</string></dict></plist>`
+		ok(t, write(join(a, "Contents/Info.plist"), []byte(p)))
+		if e := previewVersion(a, previewDate, build); (e == nil) != tc.accept {
+			t.Fatalf("%s %s: %v", tc.date, tc.number, e)
+		}
+	}
+}
+
 func TestClientChecks(t *testing.T) {
 	busy := errors.New("still busy")
 	denied := errors.New("tasklist failed")

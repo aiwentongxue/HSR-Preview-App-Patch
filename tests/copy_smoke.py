@@ -2,6 +2,7 @@
 """Exercise the shipped installer using a disposable copy of the source."""
 import ctypes
 import hashlib
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -14,6 +15,7 @@ tool = project / "tools/hsr-preview-app-patch"
 source = Path(sys.argv[1] if len(sys.argv)>1 else "/Applications/CrossOver Preview.app").resolve()
 name = "CrossOver Preview-HSR.app"
 relative = Path("Contents/SharedSupport/CrossOver")
+receipt = relative/"lib/hsr/install.json"
 def fingerprint(item):
     return item.stat().st_ino, hashlib.sha256(item.read_bytes()).hexdigest()
 def snapshot(app):
@@ -27,6 +29,19 @@ def verify(app):
 def need(cond,reason):
     if not cond:
         raise RuntimeError(reason)
+def verify_current(app,src):
+    info = plistlib.loads((app/"Contents/Info.plist").read_bytes())
+    record = json.loads((app/receipt).read_bytes())
+    need(info["CFBundleShortVersionString"]=="20261223" and info["CFBundleVersion"]=="27.0.0.41531",
+         "生成的副本版本不正确")
+    need(record["Build"]==info["CFBundleVersion"] and record["Version"]=="1.3.0","安装记录不符")
+    need(record["Original"]==fingerprint(src/relative/"bin/wine")[1],"副本未使用新原版的启动脚本")
+    need(record["Helper"]==fingerprint(tool)[1]==fingerprint(app/relative/"lib/hsr/hsr-run")[1],
+         "副本组件不一致")
+    for line in (project/"checksums/preview.sha256").read_text().splitlines():
+        expected,entry=line.split("  ")
+        if entry!="bin/wine":
+            need(fingerprint(app/relative/entry)[1]==expected,f"副本运行库不符 {entry}")
 def main():
     need(source.is_dir() and tool.is_file(), "先构建补丁工具并指定官方原版路径")
     verify(source)
@@ -66,7 +81,8 @@ def main():
         broken.write_bytes(b"invalid")
         call("install","--msu",broken,ok=False)
         need(not dest.exists() and not list(tmp.glob(".hsr-preview-*")),"失败后留下了半成品")
-        for label,key in (("1.0.0","HSR_TEST_V100_APP"),("1.1.0","HSR_TEST_V110_APP"),("1.2.0","HSR_TEST_V120_APP"),("1.2.1","HSR_TEST_V121_APP")):
+        for label in ("1.0.0","1.1.0","1.2.0","1.2.1","1.2.2"):
+            key="HSR_TEST_V"+label.replace(".","")+"_APP"
             old=os.environ.get(key)
             if not old:
                 continue
@@ -74,7 +90,10 @@ def main():
             check_old=snapshot(old)
             need(ctypes.CDLL(None).clonefile(os.fsencode(old),os.fsencode(dest),1)==0, "克隆旧副本失败")
             old_inode=dest.stat().st_ino
-            need(f"可更新副本 v{label} → " in call("status").stdout,f"未识别 {label}")
+            original_files=snapshot(dest)
+            original_receipt=(dest/receipt).read_bytes()
+            need(json.loads(original_receipt)["Build"]=="27.0.0.41428","需要 41428 测试副本")
+            need(f"可更新副本 v{label} → v1.3.0" in call("status").stdout,f"未识别 {label}")
             call("install",*msu,ok=False)
             call("upgrade","--msu",broken,ok=False)
             data=home/"Library/Application Support/HSR-Preview-App-Patch"
@@ -86,9 +105,13 @@ def main():
             call("upgrade",*msu)
             copies=list((data/"Backups").glob(f"v{label}-*/CrossOver Preview-HSR.app"))
             need(len(copies)==1 and copies[0].stat().st_ino==old_inode,"未原位保留旧版应用")
+            need(snapshot(copies[0])==original_files and (copies[0]/receipt).read_bytes()==original_receipt,
+                 "旧副本文件或安装记录被更改")
             need(not list((data/"Backups").glob("*/.msu-*")),"升级遗留临时文件")
             need(snapshot(old)==check_old,"输入的旧副本发生变化")
             verify(copies[0])
+            verify_current(dest,src)
+            need("副本已就绪" in call("status").stdout,"升级后不能识别新副本")
             call("upgrade",*msu,ok=False)
             dest.rename(tmp/f"Upgrade result {label}.app")
             print(f"已验证 {label} 旧副本升级与保留。",flush=True)
@@ -103,7 +126,7 @@ def main():
         need(plist["SUEnableAutomaticChecks"] is False and plist["SUAutomaticallyUpdate"] is False,
              "副本自动更新配置异常")
         need(not (src/relative/"lib/hsr").exists(),"原版包含补丁文件")
-        need(fingerprint(dest/relative/"lib/hsr/hsr-run")[1]==fingerprint(tool)[1],"副本组件不一致")
+        verify_current(dest,src)
         call("install",*msu)
         call("status")
         need(snapshot(dest)==copy_files,"重复安装覆盖了现有副本")

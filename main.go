@@ -15,9 +15,10 @@ import (
 )
 
 const (
-	version     = "1.2.2"
+	version     = "1.3.0"
 	product     = "HSR-Preview-App-Patch"
-	build       = "27.0.0.41428"
+	previewDate = "20261223"
+	build       = "27.0.0.41531"
 	runtimePath = "Contents/SharedSupport/CrossOver"
 	appName     = "CrossOver Preview.app"
 	lib         = "lib/hsr"
@@ -73,9 +74,9 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" || args[0] == "help" {
-		say("HSR Preview App Patch %s · 国服 PC · CrossOver Preview %s", version, build)
+		say("HSR Preview App Patch %s · 国服 PC · CrossOver Preview %s（%s）", version, previewDate, build)
 		say("可在操作名后加 --app 路径，默认使用 /Applications/CrossOver Preview.app")
-		say("install [--msu 文件]   只在原版旁生成独立副本（不覆盖）\nupgrade [--msu 文件]   备份并更新已验证的 v1.0.0、v1.1.0、v1.2.0 或 v1.2.1 副本\ncheck-game 路径        只读核对当前游戏目录或 StarRail.exe\nstatus                 检查官方原版与副本\nrecover                空闲时恢复中断的临时映射\nprofile smooth|latency  D3DMetal 流畅优先或低延迟\ndoctor --bottle 名称   用副本进行离线图形测试")
+		say("install [--msu 文件]   只在原版旁生成独立副本（不覆盖）\nupgrade [--msu 文件]   备份并更新基于 41428 的 v1.0.0 至 v1.2.2 副本\ncheck-game 路径        只读核对当前游戏目录或 StarRail.exe\nstatus                 检查官方原版与副本\nrecover                空闲时恢复中断的临时映射\nprofile smooth|latency  D3DMetal 流畅优先或低延迟\ndoctor --bottle 名称   用副本进行离线图形测试")
 		return nil
 	}
 	if os.Geteuid() == 0 {
@@ -206,10 +207,13 @@ func mode(c string) string {
 }
 func supported(s string) bool { return s == "dxmt" || s == "d3dmetal" }
 func validateBottle(c string) error {
-	for k, v := range map[string]string{"Version": build, "Preview": "1", "WineArch": "arm64", "Template": "win10_64"} {
+	for k, v := range map[string]string{"Preview": "1", "WineArch": "arm64", "Template": "win10_64"} {
 		if sectionKey(c, "Bottle", k) != v {
 			return fmt.Errorf("需要 Preview %s 的 ARM64 Windows 10 模板（%s 应为 %s）", build, k, v)
 		}
+	}
+	if got := sectionKey(c, "Bottle", "Version"); got != build {
+		return fmt.Errorf("容器版本为 %s，需要 %s。请先在匹配的官方 Preview 中完成容器更新", got, build)
 	}
 	if !idPattern.MatchString(bottleID(c)) {
 		return fmt.Errorf("源容器标识无效")

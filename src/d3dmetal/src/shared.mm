@@ -3,7 +3,7 @@
 #include <memory>
 #include <dlfcn.h>
 #include "abi.h"
-// The ABI here is pinned to the D3DMetal shipped with Preview 27.0.0.41428.
+// The ABI here is pinned to the D3DMetal shipped with Preview 27.0.0.41531 (4.0b4).
 // Restrict sharing to disposable render targets allocated by this presenter.
 struct D3DMSharedBlock;
 struct SharedImage {

@@ -82,6 +82,24 @@ func codesign(a string) error {
 	}
 	return nil
 }
+func previewVersion(a, date, expectedBuild string) error {
+	p := join(a, "Contents/Info.plist")
+	if e := safeFile(p); e != nil {
+		return e
+	}
+	for _, field := range []struct{ key, want string }{
+		{"CFBundleVersion", expectedBuild}, {"CFBundleShortVersionString", date},
+	} {
+		out, e := exec.Command("/usr/bin/plutil", "-extract", field.key, "raw", p).Output()
+		if e != nil {
+			return fmt.Errorf("无法读取 Preview 的 %s", field.key)
+		}
+		if got := strings.TrimSpace(string(out)); got != field.want {
+			return fmt.Errorf("需要 CrossOver Preview %s（%s），检测到 %s", date, expectedBuild, got)
+		}
+	}
+	return nil
+}
 func official(a string) error {
 	if runtime.GOARCH != "arm64" {
 		return fmt.Errorf("仅支持 Apple 芯片")
@@ -89,18 +107,17 @@ func official(a string) error {
 	if e := folder(root(a), false); e != nil {
 		return e
 	}
-	b, e := exec.Command("/usr/bin/plutil", "-extract", "CFBundleVersion", "raw", join(a, "Contents/Info.plist")).Output()
-	if e != nil || strings.TrimSpace(string(b)) != build {
-		return fmt.Errorf("需要 CrossOver Preview %s，检测到 %s", build, strings.TrimSpace(string(b)))
+	if e := previewVersion(a, previewDate, build); e != nil {
+		return e
 	}
 	if !noEntry(join(root(a), lib)) {
 		return fmt.Errorf("已有 lib/hsr 目录，保留原状")
 	}
-	if e = codesign(a); e != nil {
+	if e := codesign(a); e != nil {
 		return e
 	}
 	req := `=anchor apple generic and identifier "com.codeweavers.CrossOver" and certificate leaf[subject.OU] = "9C6B7X7Z8E"`
-	if e = exec.Command("/usr/bin/codesign", "--verify", "--strict", "-R", req, a).Run(); e != nil {
+	if e := exec.Command("/usr/bin/codesign", "--verify", "--strict", "-R", req, a).Run(); e != nil {
 		return fmt.Errorf("无法确认 CodeWeavers 原始签名")
 	}
 	return verifyFolder(root(a), "preview")
@@ -131,6 +148,9 @@ func verifyInstall(a string, deep bool) (r installRecord, e error) {
 		return
 	}
 	if deep {
+		if e = previewVersion(a, previewDate, build); e != nil {
+			return
+		}
 		exe, x := os.Executable()
 		if x != nil {
 			return r, x
@@ -248,7 +268,7 @@ func status() error {
 	if e := official(app); e != nil {
 		return fmt.Errorf("请选择未修改的 CrossOver Preview 官方原版 (%w)", e)
 	}
-	say("官方原版 %s，CodeWeavers 签名和运行库校验通过。", build)
+	say("官方原版 %s（%s），CodeWeavers 签名和运行库校验通过。", previewDate, build)
 	dest := copyPath(app)
 	if noEntry(dest) {
 		say("待生成副本 %s", dest)

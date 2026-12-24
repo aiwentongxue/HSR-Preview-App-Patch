@@ -20,8 +20,12 @@ var releases = map[string]previousRelease{
 	"1.1.0": {"f5309bf0a06f5662e7f0db1146ba25d0f936cc0c0d740ad4d63ca23fbef4a236", "v110"},
 	"1.2.0": {"eaf1206afbbc63faf7bff7a675a352fee8f1c25362c7963879efe9859f448c1f", "v110"},
 	"1.2.1": {"f70f4b4ba26c6bc4f4d1ab91fe6171782a6fcbbe992e35fd9fe57930ea4c4cc6", "v110"},
+	"1.2.2": {"70e91a847f6d7d4d61dae6bdab228618f4625296033549dffe4750435c89ffa8", "v110"},
 }
 
+// All releases up to 1.2.2 were built from Preview 20261211. This manifest
+// is only for recognizing an old copy, never for staging or running a new one.
+const previousBuild = "27.0.0.41428"
 const previousLauncher = "792d5962205f1afac0b7453104b8e0a3fc9936d196315c7ce6b193fce3187bbe"
 
 func previousCopy(a string) (string, error) {
@@ -33,17 +37,21 @@ func previousCopy(a string) (string, error) {
 		return "", e
 	}
 	release, known := releases[old.Version]
-	if !known || old.Product != product || old.Build != build ||
+	stock := manifest("preview-41428")
+	if !known || old.Product != product || old.Build != previousBuild ||
 		old.Helper != release.helper || old.Launcher != previousLauncher || !idPattern.MatchString(old.ID) ||
-		old.Original != manifest("preview")["bin/wine"] {
+		old.Original != stock["bin/wine"] {
 		return "", fmt.Errorf("无法确认旧版副本，保留现有文件")
+	}
+	if e := previewVersion(a, "20261211", previousBuild); e != nil {
+		return "", e
 	}
 	files := map[string]string{join(lib, "graphics", "dxgi.dll"): dxgiSHA,
 		join(lib, "graphics", filepath.Base(catalog)): catSHA, join(lib, "hsr-run"): release.helper, "bin/wine": previousLauncher}
 	for name, h := range manifest(release.payload) {
 		files[graphicsFile(name)] = h
 	}
-	for name, h := range manifest("preview") {
+	for name, h := range stock {
 		if name != "bin/wine" {
 			files[name] = h
 		}

@@ -20,6 +20,7 @@ const stockNGX = "76935dbf9665ab75549e61de1c912dd41f34c81bbf6cd985386717e3a2bb43
 type session struct {
 	Prefix            string
 	ID                string
+	PreviewBuild      string
 	Backend           string
 	ExistingCatalog   bool
 	TemporalDXMT      bool
@@ -101,6 +102,11 @@ func okLink(file, target string) bool {
 	return e == nil && v == target
 }
 func (s session) validate() error {
+	// A pre-41531 journal has no build field. Its original DLLs have different
+	// hashes, so refuse it before undo can touch even the shared catalog link.
+	if s.PreviewBuild != build {
+		return fmt.Errorf("临时映射来自其他 Preview 版本，请用创建它的补丁工具和副本恢复")
+	}
 	if (s.TemporalDXMT && s.Backend != "dxmt") || !idPattern.MatchString(s.ID) || !supported(s.Backend) || filepath.Clean(s.Prefix) != s.Prefix || !filepath.IsAbs(s.Prefix) {
 		return fmt.Errorf("恢复记录参数无效")
 	}
@@ -110,6 +116,9 @@ func (s session) validate() error {
 	}
 	if bottleID(c) != s.ID {
 		return fmt.Errorf("容器标识已变化，未改动文件")
+	}
+	if sectionKey(c, "Bottle", "Version") != s.PreviewBuild {
+		return fmt.Errorf("容器版本已变化，已保留临时映射和原文件")
 	}
 	if e = folder(s.catalogDir(), false); e != nil {
 		// Retrying recovery after rmdir must still restore an interrupted session.
@@ -203,7 +212,7 @@ func prepare(p, backend string) (s session, err error) {
 		}
 	}
 	s = session{
-		Prefix: p, ID: bottleID(c), Backend: backend, ExistingCatalog: !missingDir && !noEntry(cat),
+		Prefix: p, ID: bottleID(c), PreviewBuild: build, Backend: backend, ExistingCatalog: !missingDir && !noEntry(cat),
 		TemporalDXMT: backend == "dxmt" && os.Getenv("DXMT_ENABLE_NVEXT") == "1",
 	}
 	if s.ExistingCatalog {

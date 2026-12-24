@@ -4,13 +4,17 @@
 
 ## 下载
 
-[下载 v1.2.2 安装包（DMG）](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/download/v1.2.2/HSR-Preview-App-Patch-v1.2.2.dmg) · [全部版本](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases) · [验证记录](docs/VERIFICATION.md)
+[下载 v1.3.0 安装包（DMG）](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/download/v1.3.0/HSR-Preview-App-Patch-v1.3.0.dmg) · [全部版本](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases) · [验证记录](docs/VERIFICATION.md)
 
-适用于 Apple 芯片 Mac、macOS 27、CrossOver Preview `27.0.0.41428` 和 ARM64 Windows 10 容器。游戏常规更新后，继续在副本中直接运行 `StarRail.exe` 即可。
+v1.3.0 适用于 Apple 芯片 Mac、macOS 27、CrossOver Preview **20261223（27.0.0.41531）** 和 ARM64 Windows 10 容器。继续使用 Preview 20261211（27.0.0.41428）时，请使用 [v1.2.2](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/tag/v1.2.2)。
 
 ## 使用
 
-**从 v1.0.0、v1.1.0、v1.2.0 或 v1.2.1 更新**时，先正常退出游戏和星穹铁道副本。选择官方原版，点**更新副本**。工具核验旧版签名和组件后从官方原版生成 v1.2.2，并完整保留旧版。点「更多」→「查看旧版备份」可找到它。更新需要原版和补丁数据目录位于同一个 APFS 卷。遇到未恢复的临时映射，请先使用原工具恢复。
+**从 v1.0.0 至 v1.2.2 更新**时，先退出游戏和星穹铁道副本。若旧版有未恢复的临时映射，请先用旧工具恢复，再更新 Preview 和容器。需要回退时，请在更新前单独备份容器。
+
+1. 将官方原版更新到 20261223，按 Preview 的提示完成容器更新。
+2. 用 v1.3.0 选择官方原版 `CrossOver Preview.app`。旁边有旧版 `CrossOver Preview-HSR.app` 时，点**更新副本**。旧副本已经移走时，点**生成副本**。
+3. 工具核验旧版签名和组件后，从 41531 原版重新生成副本。点「更多」→「查看旧版备份」可找到完整的旧副本。更新需要原版和补丁数据目录位于同一个 APFS 卷。
 
 **首次生成**按以下步骤操作。
 
@@ -39,7 +43,7 @@
 | 项目 | 已适配条件 |
 | --- | --- |
 | Mac | Apple 芯片，macOS 27 |
-| 原版 | CrossOver Preview 27.0.0.41428，20261211 |
+| 原版 | CrossOver Preview 20261223（27.0.0.41531） |
 | 文件系统 | 原版所在目录可写且支持 APFS 克隆，容器与用户的 Application Support 目录在同一卷 |
 | 容器 | Preview ARM64、Windows 10 模板、默认 Z 盘映射、原有系统图形 DLL |
 | 游戏 | 国服 Windows x64 版，沿用 StarRail.exe、Unity D3D11 和当前类型的 pkg_version 清单 |
@@ -49,7 +53,7 @@
 
 ## 强制退出后重新启动
 
-v1.2.2 只等待游戏主进程。游戏退出后，后台网页或崩溃报告程序可以继续运行，补丁会还原本次临时映射。若启动器因 Wine 服务中断而卡住，补丁会连续两次确认游戏已退出、目标容器的 Wine 服务已停止，再检查一次进程列表，只结束自己启动的 `winewrapper.exe`。如果游戏发生进程切换，会等接替的游戏进程退出后再恢复。
+从 v1.2.2 起，补丁只等待游戏主进程。游戏退出后，后台网页或崩溃报告程序可以继续运行，补丁会还原本次临时映射。若启动器因 Wine 服务中断而卡住，补丁会连续两次确认游戏已退出、目标容器的 Wine 服务已停止，再检查一次进程列表，只结束自己启动的 `winewrapper.exe`。如果游戏发生进程切换，会等接替的游戏进程退出后再恢复。
 
 - 上一轮还在还原文件时，重新运行会等待最多约 12 秒。检测到 `StarRail.exe` 仍在运行时，先退出游戏。
 - 容器中还有其他程序时，请在 Preview 中正常退出它们。需要手动恢复时，使用「更多」→「恢复中断的临时映射」。
@@ -78,7 +82,7 @@ v1.2.2 只等待游戏主进程。游戏退出后，后台网页或崩溃报告�
 - 如果掉电或强制退出，请先关闭容器内程序，重新运行游戏，或打开补丁工具，选择「更多」→「恢复中断的临时映射」。遇到冲突请保留会话目录及现有文件。
 - 在「更多」中可以查看检查结果。补丁数据保存在 `~/Library/Application Support/HSR-Preview-App-Patch/`。`session.log` 记录后端、启动与退出，`Sessions` 在运行时保管原文件。诊断采样工具和录像均不包含在发行包内。
 - **移除副本**前先正常退出游戏，确认没有待恢复的映射，退出副本后把 `CrossOver Preview-HSR.app` 移到废纸篓即可。原版、容器和游戏均保留。升级 Preview 时请只更新原版，再用适配对应构建的工具生成新副本。
-- **回退到之前的副本** 时先退出游戏和副本，确认 `Sessions` 为空。将新副本移到其他目录保存，再把备份中的整个 `CrossOver Preview-HSR.app` 移回原版旁边。请保留英文文件名和官方原版。v1.0.0 和 v1.1.0 仍要求原来适配的 4.7 游戏文件，无法启动已升级的 4.8。
+- **回退前先核对容器版本**。副本备份不包含容器。41428 旧副本无法直接使用已更新到 41531 的容器。退出游戏和副本，确认 `Sessions` 为空并准备好匹配的原版和容器备份。将新副本移到其他目录保存，再把备份中的整个 `CrossOver Preview-HSR.app` 移回匹配的原版旁边。v1.0.0 和 v1.1.0 仍要求原来适配的 4.7 游戏文件，无法启动已升级的 4.8。
 
 ## 发行包与许可证
 

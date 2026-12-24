@@ -141,7 +141,7 @@ func TestCrashRecoveryAtEachBoundary(t *testing.T) {
 		p := fixture(t)
 		c, e := getconf(p)
 		ok(t, e)
-		s := session{Prefix: p, ID: bottleID(c), Backend: "dxmt"}
+		s := session{Prefix: p, ID: bottleID(c), PreviewBuild: build, Backend: "dxmt"}
 		ok(t, jsonFile(s.meta(), s))
 		for i, x := range s.slots() {
 			if i == 2 {
@@ -170,6 +170,47 @@ func TestCrashRecoveryAtEachBoundary(t *testing.T) {
 		}
 	}
 }
+func TestPreviewBuildIsolation(t *testing.T) {
+	p := fixture(t)
+	config := join(p, "cxbottle.conf")
+	conf, e := getconf(p)
+	ok(t, e)
+	older := strings.Replace(conf, build, previousBuild, 1)
+	ok(t, write(config, []byte(older)))
+	_, e = prepare(p, "d3dmetal")
+	fail(t, e)
+	for _, name := range []string{"dxgi.dll", "d3d11.dll"} {
+		ok(t, check(join(p, system32, name), manifest("preview")["lib/wine/aarch64-windows/"+name]))
+	}
+	ok(t, write(config, []byte(conf)))
+	s, e := prepare(p, "d3dmetal")
+	ok(t, e)
+	var recorded session
+	ok(t, readJSON(s.meta(), &recorded))
+	if recorded.PreviewBuild != build {
+		t.Fatal("missing Preview build in recovery journal")
+	}
+	for _, other := range []string{"", previousBuild, "27.0.0.99999"} {
+		mismatch := recorded
+		mismatch.PreviewBuild = other
+		ok(t, jsonFile(s.meta(), mismatch))
+		fail(t, recoverAll())
+	}
+	ok(t, jsonFile(s.meta(), recorded))
+	ok(t, write(config, []byte(older)))
+	fail(t, recoverAll())
+	for _, x := range s.slots() {
+		if !okLink(x.file, x.target) {
+			t.Fatalf("wrong-build recovery touched %s", x.file)
+		}
+		if x.keep != "" {
+			ok(t, check(x.keep, x.originalHash))
+		}
+	}
+	ok(t, write(config, []byte(conf)))
+	ok(t, recorded.undo())
+}
+
 func TestNeverOverwriteForeignFiles(t *testing.T) {
 	p := fixture(t)
 	file := join(p, system32, "dxgi.dll")

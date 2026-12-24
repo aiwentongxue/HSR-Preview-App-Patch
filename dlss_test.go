@@ -80,7 +80,7 @@ func TestTemporalCrashBoundaries(t *testing.T) {
 		ok(t, e)
 		conf, e := getconf(p)
 		ok(t, e)
-		s := session{Prefix: p, ID: bottleID(conf), Backend: "dxmt", TemporalDXMT: true}
+		s := session{Prefix: p, ID: bottleID(conf), PreviewBuild: build, Backend: "dxmt", TemporalDXMT: true}
 		if step == 8 {
 			s, e = prepare(p, "dxmt")
 			ok(t, e)

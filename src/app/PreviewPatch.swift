@@ -117,7 +117,7 @@ import UniformTypeIdentifiers
                 if let line = text.components(separatedBy: .newlines).first(where: { $0.hasPrefix("可更新副本 ") }) {
                     upgradeTitle = line
                     state = .upgrade
-                    feedback = "请先退出游戏和旧版副本。更新会将旧版完整保存在补丁数据目录的 Backups 文件夹。"
+                    feedback = "请先退出游戏和旧版副本。更新会从官方原版重新生成副本，并将旧版完整保存在 Backups 文件夹。"
                     return
                 }
                 state = .installed
@@ -185,7 +185,7 @@ struct Panel: View {
                         }
                         Text(model.title).fontWeight(.medium)
                         Spacer()
-                        Text("适配版本 27.0.0.41428").font(.callout).foregroundStyle(.secondary)
+                        Text("适配 20261223（27.0.0.41531）").font(.callout).foregroundStyle(.secondary)
                     }
                 }.padding(9)
             }
