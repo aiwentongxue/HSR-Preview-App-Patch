@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	version     = "1.3.0"
+	version     = "1.3.1"
 	product     = "HSR-Preview-App-Patch"
 	previewDate = "20261223"
 	build       = "27.0.0.41531"
@@ -76,7 +76,7 @@ func run(args []string) error {
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" || args[0] == "help" {
 		say("HSR Preview App Patch %s · 国服 PC · CrossOver Preview %s（%s）", version, previewDate, build)
 		say("可在操作名后加 --app 路径，默认使用 /Applications/CrossOver Preview.app")
-		say("install [--msu 文件]   只在原版旁生成独立副本（不覆盖）\nupgrade [--msu 文件]   备份并更新基于 41428 的 v1.0.0 至 v1.2.2 副本\ncheck-game 路径        只读核对当前游戏目录或 StarRail.exe\nstatus                 检查官方原版与副本\nrecover                空闲时恢复中断的临时映射\nprofile smooth|latency  D3DMetal 流畅优先或低延迟\ndoctor --bottle 名称   用副本进行离线图形测试")
+		say("install [--msu 文件]   只在原版旁生成独立副本（不覆盖）\nupgrade [--msu 文件]   备份并更新 v1.0.0 至 v1.3.0 副本\ncheck-game 路径        只读核对当前游戏目录或 StarRail.exe\nstatus                 检查官方原版与副本\nrecover                空闲时恢复中断的临时映射\nprofile smooth|latency  D3DMetal 流畅优先或低延迟\ndoctor --bottle 名称   用副本进行离线图形和 H.264 解码测试")
 		return nil
 	}
 	if os.Geteuid() == 0 {

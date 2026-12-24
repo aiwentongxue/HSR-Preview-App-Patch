@@ -21,6 +21,7 @@ var releases = map[string]previousRelease{
 	"1.2.0": {"eaf1206afbbc63faf7bff7a675a352fee8f1c25362c7963879efe9859f448c1f", "v110"},
 	"1.2.1": {"f70f4b4ba26c6bc4f4d1ab91fe6171782a6fcbbe992e35fd9fe57930ea4c4cc6", "v110"},
 	"1.2.2": {"70e91a847f6d7d4d61dae6bdab228618f4625296033549dffe4750435c89ffa8", "v110"},
+	"1.3.0": {"a9e9075fbabf1c12cd1a24d9f9d2cdf876ffc04b080129ee47788296b17f4e29", "v130"},
 }
 
 // All releases up to 1.2.2 were built from Preview 20261211. This manifest
@@ -37,19 +38,23 @@ func previousCopy(a string) (string, error) {
 		return "", e
 	}
 	release, known := releases[old.Version]
-	stock := manifest("preview-41428")
-	if !known || old.Product != product || old.Build != previousBuild ||
-		old.Helper != release.helper || old.Launcher != previousLauncher || !idPattern.MatchString(old.ID) ||
+	date, number, launcher, list := "20261211", previousBuild, previousLauncher, "preview-41428"
+	if old.Version == "1.3.0" {
+		date, number, launcher, list = previewDate, build, "ec7ee23ca12d7d0e2de77e7e588df10a9ac8274490a94ccf2994f106cc8188d3", "preview"
+	}
+	stock := manifest(list)
+	if !known || old.Product != product || old.Build != number ||
+		old.Helper != release.helper || old.Launcher != launcher || !idPattern.MatchString(old.ID) ||
 		old.Original != stock["bin/wine"] {
 		return "", fmt.Errorf("无法确认旧版副本，保留现有文件")
 	}
-	if e := previewVersion(a, "20261211", previousBuild); e != nil {
+	if e := previewVersion(a, date, number); e != nil {
 		return "", e
 	}
 	files := map[string]string{join(lib, "graphics", "dxgi.dll"): dxgiSHA,
-		join(lib, "graphics", filepath.Base(catalog)): catSHA, join(lib, "hsr-run"): release.helper, "bin/wine": previousLauncher}
+		join(lib, "graphics", filepath.Base(catalog)): catSHA, join(lib, "hsr-run"): release.helper, "bin/wine": launcher}
 	for name, h := range manifest(release.payload) {
-		files[graphicsFile(name)] = h
+		files[payloadFile(name)] = h
 	}
 	for name, h := range stock {
 		if name != "bin/wine" {

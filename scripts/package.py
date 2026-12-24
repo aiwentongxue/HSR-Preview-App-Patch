@@ -22,6 +22,7 @@ stem = f"HSR-Preview-App-Patch-v{version}"
 content = ("LICENSE", "SOURCE_OFFER.md", "docs/VERIFICATION.md", "README.md", "THIRD_PARTY_NOTICES.md", "go.mod", "go.sum", "launch.pl", ".gitignore",
            "docs/使用说明.txt", "docs/构建与测试.md", "scripts/package.py", "tests/copy_smoke.py")
 sources = ("*.go", "checksums/*.sha256", "licenses/*", "scripts/*.zsh", "scripts/*.swift",
+           "src/media/*.py", "src/media/*.zsh", "src/media/*.sha256", "tests/media_smoke.py",
            "src/app/*.swift", "src/app/Info.plist", "src/*/build.zsh", "src/*/tests/*.cpp",
            "src/*/src/*.cpp", "src/*/src/*.h", "src/*/src/*.hpp", "src/*/src/*.inc",
            "src/*/src/*.m", "src/*/src/*.mm")
@@ -51,6 +52,19 @@ def source(zip_path):
         paths.update(p for p in root.glob(glob) if not p.name.startswith("."))
     if root / "src/d3dmetal/src/device.inc" not in paths:
         raise ValueError("缺少生成设备接口所需的 device.inc")
+    # Include the exact, unmodified release tarballs alongside our build scripts.
+    manifest = root / "src/media/sources.sha256"
+    bundled = root / "src/media/upstream"
+    codec_cache = Path(os.environ.get("HSR_MEDIA_CACHE", bundled if bundled.is_dir() else root/".build/media-sources"))
+    upstream = {}
+    for line in manifest.read_text().splitlines():
+        sha, filename = line.split("  ")
+        if not re.fullmatch(r"[a-z0-9-]+[.0-9]+[.]tar[.]xz", filename) or filename in upstream:
+            raise ValueError(f"意外的媒体源码文件名 {filename}")
+        src = codec_cache / filename
+        if src.is_symlink() or not src.is_file() or digest(src) != sha:
+            raise ValueError(f"缺少已校验的上游源码 {filename}")
+        upstream[filename] = src
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for p in sorted(paths):
             if not p.is_file() or p.is_symlink() or p.resolve() != p or p.stat().st_size > 4_000_000:
@@ -62,10 +76,15 @@ def source(zip_path):
             member.create_system = 3
             member.external_attr = (0o100755 if p.suffix in (".zsh", ".py") else 0o100644) << 16
             z.writestr(member, b, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        for name, src in sorted(upstream.items()):
+            item = zipfile.ZipInfo(f"{stem}/src/media/upstream/{name}", (2026, 12, 24, 0, 0, 0))
+            item.create_system = 3
+            item.external_attr = 0o100644 << 16
+            z.writestr(item, src.read_bytes(), compress_type=zipfile.ZIP_STORED)
     with zipfile.ZipFile(zip_path) as z:
-        if z.testzip() is not None or len(z.namelist()) != len(paths):
+        if z.testzip() is not None or len(z.namelist()) != len(paths)+len(upstream):
             raise ValueError("源码包不完整")
-    print(f"源码包已核验，共 {len(paths)} 个文件")
+    print(f"源码包已核验，共 {len(paths)} 个项目文件和 {len(upstream)} 个上游源码包")
 def main():
     os.umask(0o022)
     if out.is_symlink():

@@ -34,7 +34,7 @@ def verify_current(app,src):
     record = json.loads((app/receipt).read_bytes())
     need(info["CFBundleShortVersionString"]=="20261223" and info["CFBundleVersion"]=="27.0.0.41531",
          "生成的副本版本不正确")
-    need(record["Build"]==info["CFBundleVersion"] and record["Version"]=="1.3.0","安装记录不符")
+    need(record["Build"]==info["CFBundleVersion"] and record["Version"]=="1.3.1","安装记录不符")
     need(record["Original"]==fingerprint(src/relative/"bin/wine")[1],"副本未使用新原版的启动脚本")
     need(record["Helper"]==fingerprint(tool)[1]==fingerprint(app/relative/"lib/hsr/hsr-run")[1],
          "副本组件不一致")
@@ -81,7 +81,7 @@ def main():
         broken.write_bytes(b"invalid")
         call("install","--msu",broken,ok=False)
         need(not dest.exists() and not list(tmp.glob(".hsr-preview-*")),"失败后留下了半成品")
-        for label in ("1.0.0","1.1.0","1.2.0","1.2.1","1.2.2"):
+        for label in ("1.0.0","1.1.0","1.2.0","1.2.1","1.2.2","1.3.0"):
             key="HSR_TEST_V"+label.replace(".","")+"_APP"
             old=os.environ.get(key)
             if not old:
@@ -92,8 +92,9 @@ def main():
             old_inode=dest.stat().st_ino
             original_files=snapshot(dest)
             original_receipt=(dest/receipt).read_bytes()
-            need(json.loads(original_receipt)["Build"]=="27.0.0.41428","需要 41428 测试副本")
-            need(f"可更新副本 v{label} → v1.3.0" in call("status").stdout,f"未识别 {label}")
+            prior_build="27.0.0.41531" if label=="1.3.0" else "27.0.0.41428"
+            need(json.loads(original_receipt)["Build"]==prior_build,"旧版构建号不符")
+            need(f"可更新副本 v{label} → v1.3.1" in call("status").stdout,f"未识别 {label}")
             call("install",*msu,ok=False)
             call("upgrade","--msu",broken,ok=False)
             data=home/"Library/Application Support/HSR-Preview-App-Patch"
@@ -131,6 +132,15 @@ def main():
         call("status")
         need(snapshot(dest)==copy_files,"重复安装覆盖了现有副本")
         call("restore",ok=False)
+        media=dest/relative/"lib/hsr/media/libgstlibav.dylib"
+        need(fingerprint(media)[1]==fingerprint(project/"payload/libgstlibav.dylib")[1], "媒体插件内容不符")
+        before_media=media.read_bytes()
+        media.write_bytes(b"bad codec")
+        call("status",ok=False)
+        call("upgrade",*msu,ok=False)
+        need(media.read_bytes()==b"bad codec","覆盖损坏的媒体插件")
+        media.write_bytes(before_media)
+        call("status")
         damaged=dest/relative/"lib/hsr/graphics/HSRDXMT.dll"
         damaged.write_bytes(b"damaged disposable test fixture")
         call("install",*msu,ok=False)

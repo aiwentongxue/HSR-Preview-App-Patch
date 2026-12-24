@@ -193,6 +193,7 @@ struct Panel: View {
                 Label("在副本里选择原容器和 D3DMetal 或 DXMT，直接运行 StarRail.exe。", systemImage: "gamecontroller")
                 Label("游戏更新后自动核对新清单。可在「更多」中单独检查游戏文件。", systemImage: "checklist")
                 Label("原版保留官方签名，副本使用本地签名。", systemImage: "externaldrive.badge.checkmark")
+                Label("过场动画自动优先使用 ARM64 版 FFmpeg 解码，无需另装媒体补丁。", systemImage: "film")
                 Label("不复制游戏。运行时临时切换容器图形文件，退出后恢复。", systemImage: "arrow.triangle.2.circlepath")
                 Label("在容器里打开 DLSS，再进游戏选择「质量」。手动调渲染精度时先关闭游戏内 DLSS。", systemImage: "display")
                 Label("DXMT 使用 CPU 计算角色蒙皮，减少角色和衣物闪烁。", systemImage: "figure.stand")

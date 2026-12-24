@@ -69,8 +69,11 @@ func copyIdentity(a string) error {
 	}
 	return nil
 }
-func graphicsFile(name string) string {
-	if strings.HasSuffix(name, ".exe") {
+func payloadFile(name string) string {
+	if name == mediaPlugin {
+		return join(lib, "media", name)
+	}
+	if strings.HasSuffix(name, ".exe") || name == videoFixture {
 		return join(lib, "tests", name)
 	}
 	return join(lib, "graphics", name)
@@ -175,12 +178,15 @@ func verifyInstall(a string, deep bool) (r installRecord, e error) {
 	}
 	files := map[string]string{join(lib, "graphics", "dxgi.dll"): dxgiSHA, join(lib, "graphics", filepath.Base(catalog)): catSHA, join(lib, "hsr-run"): r.Helper, "bin/wine": r.Launcher}
 	for f, h := range manifest("payload") {
-		files[graphicsFile(f)] = h
+		files[payloadFile(f)] = h
 	}
 	for f, h := range manifest("preview") {
 		if f != "bin/wine" && deep {
 			files[f] = h
 		}
+	}
+	if e = checkMediaDirectory(root(a)); e != nil {
+		return
 	}
 	for f, h := range files {
 		if e = check(join(root(a), f), h); e != nil {
@@ -224,7 +230,7 @@ func stage(dest, msu, tmp, id string) error {
 	changed := bytes.Replace(b, anchor, append(bytes.Clone(launch), anchor...), 1)
 	entries := map[string][]byte{join(lib, "graphics", "dxgi.dll"): dll, join(lib, "graphics", filepath.Base(catalog)): cat, join(lib, "hsr-run"): helper, "bin/wine": changed}
 	for f := range manifest("payload") {
-		if entries[graphicsFile(f)], e = assets.ReadFile("payload/" + f); e != nil {
+		if entries[payloadFile(f)], e = assets.ReadFile("payload/" + f); e != nil {
 			return e
 		}
 	}
@@ -281,7 +287,7 @@ func status() error {
 		}
 		return fmt.Errorf("副本位置已有项目，未覆盖 %s (%w)", dest, e)
 	}
-	say("副本已就绪，v%s · 本地签名与组件校验通过。", version)
+	say("副本已就绪，v%s · 本地签名、图形组件和 ARM64 H.264 解码插件校验通过。", version)
 	say("副本位置 %s", dest)
 	return nil
 }

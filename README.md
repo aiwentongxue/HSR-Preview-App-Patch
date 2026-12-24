@@ -4,16 +4,16 @@
 
 ## 下载
 
-[下载 v1.3.0 安装包（DMG）](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/download/v1.3.0/HSR-Preview-App-Patch-v1.3.0.dmg) · [全部版本](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases) · [验证记录](docs/VERIFICATION.md)
+[下载 v1.3.1 安装包（DMG）](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/download/v1.3.1/HSR-Preview-App-Patch-v1.3.1.dmg) · [全部版本](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases) · [验证记录](docs/VERIFICATION.md)
 
-v1.3.0 适用于 Apple 芯片 Mac、macOS 27、CrossOver Preview **20261223（27.0.0.41531）** 和 ARM64 Windows 10 容器。继续使用 Preview 20261211（27.0.0.41428）时，请使用 [v1.2.2](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/tag/v1.2.2)。
+v1.3.1 适用于 Apple 芯片 Mac、macOS 27、CrossOver Preview **20261223（27.0.0.41531）** 和 ARM64 Windows 10 容器。继续使用 Preview 20261211（27.0.0.41428）时，请使用 [v1.2.2](https://github.com/aiwentongxue/HSR-Preview-App-Patch/releases/tag/v1.2.2)。
 
 ## 使用
 
-**从 v1.0.0 至 v1.2.2 更新**时，先退出游戏和星穹铁道副本。若旧版有未恢复的临时映射，请先用旧工具恢复，再更新 Preview 和容器。需要回退时，请在更新前单独备份容器。
+**从 v1.0.0 至 v1.3.0 更新**时，先退出游戏和星穹铁道副本。若旧版有未恢复的临时映射，请先用旧工具恢复，再更新 Preview 和容器。需要回退时，请在更新前单独备份容器。
 
-1. 将官方原版更新到 20261223，按 Preview 的提示完成容器更新。
-2. 用 v1.3.0 选择官方原版 `CrossOver Preview.app`。旁边有旧版 `CrossOver Preview-HSR.app` 时，点**更新副本**。旧副本已经移走时，点**生成副本**。
+1. 确认原版为 20261223。已经用 v1.3.0 运行的 41531 容器可以直接沿用。
+2. 用 v1.3.1 选择官方原版 `CrossOver Preview.app`。旁边有旧版 `CrossOver Preview-HSR.app` 时，点**更新副本**。旧副本已经移走时，点**生成副本**。
 3. 工具核验旧版签名和组件后，从 41531 原版重新生成副本。点「更多」→「查看旧版备份」可找到完整的旧副本。更新需要原版和补丁数据目录位于同一个 APFS 卷。
 
 **首次生成**按以下步骤操作。
@@ -27,6 +27,12 @@ v1.3.0 适用于 Apple 芯片 Mac、macOS 27、CrossOver Preview **20261223（27
 容器名和游戏盘符不限。补丁读取 Preview 传来的容器路径、后端和启动文件。游戏在 C 盘或映射的其他盘都可以。上面的 A 盘路径只是一种示例。
 
 **切换后端**时先等游戏完全退出，再改副本内的「图形」菜单。原版和副本共享现有容器，图形选项、登录状态及游戏设置也会共享。游戏运行时请勿在同一个容器中同时启动其他程序。
+
+## ARM64 过场动画
+
+v1.3.1 修复了 ARM64 容器中部分过场动画黑屏、无法跳过的问题。经玩家在国服 4.8.0 中核验，过场动画已能正常播放。使用 v1.3.0 的玩家点击「更新副本」即可沿用现有容器。
+
+D3DMetal 和 DXMT 都会优先用 ARM64 版 FFmpeg 解码 H.264，无需另装 Intel 版 HSR-Media-Patch。插件位于副本的 `lib/hsr/media/`。补丁只为星铁和离线自检指定插件及独立缓存，沿用 Preview 自带的 GStreamer、Wine 和 Media Foundation。其他程序仍使用原有播放设置。
 
 ## 游戏更新后怎么运行
 
@@ -76,18 +82,18 @@ v1.3.0 适用于 Apple 芯片 Mac、macOS 27、CrossOver Preview **20261223（27
 ## 文件与恢复
 
 - 生成副本时，从微软更新目录获取约 12 MB 的 KB2670838 x64，使用 SHA-256 核对下载、提取和还原出的组件，已有正确缓存时直接使用。
-- 副本使用单独的应用标识，取消文件与 URL 打开方式注册，关闭副本的自动更新检查和自动安装。仅副本的外层应用使用本地签名，保留原权限声明，未保留厂商的 Hardened Runtime 标志。副本中的原厂框架与 Wine 模块保持原签名。
+- 副本使用单独的应用标识，取消文件与 URL 打开方式注册，关闭副本的自动更新检查和自动安装。副本外层应用和新增的 ARM64 媒体插件使用本地签名，保留原权限声明，未保留厂商的 Hardened Runtime 标志。副本中的原厂框架与 Wine 模块保持原签名。
 - 启动游戏时临时切换目标容器的 `system32/d3d11.dll` 与 `system32/dxgi.dll`，按需临时关联微软目录文件。仅 DXMT 且 DLSS 开启时还会临时映射 `nvngx.dll`，要求容器中保留当前 Preview 的原始占位文件。退出后原位换回全部原件并核对哈希。若 DLL 已被其他工具改动，补丁会停止，避免覆盖。
 - v1.2.1 兼容缺少图形目录的全新 Preview 容器。补丁按需临时创建 `catroot` 下的图形子目录，退出时仅清理本次创建且仍为空的目录。
 - 如果掉电或强制退出，请先关闭容器内程序，重新运行游戏，或打开补丁工具，选择「更多」→「恢复中断的临时映射」。遇到冲突请保留会话目录及现有文件。
-- 在「更多」中可以查看检查结果。补丁数据保存在 `~/Library/Application Support/HSR-Preview-App-Patch/`。`session.log` 记录后端、启动与退出，`Sessions` 在运行时保管原文件。诊断采样工具和录像均不包含在发行包内。
+- 在「更多」中可以查看检查结果。补丁数据保存在 `~/Library/Application Support/HSR-Preview-App-Patch/`。`session.log` 记录后端、启动与退出，`Sessions` 在运行时保管原文件。H.264 首选项表示启动时的配置。可用 `doctor` 核对实际解码器和首帧。
 - **移除副本**前先正常退出游戏，确认没有待恢复的映射，退出副本后把 `CrossOver Preview-HSR.app` 移到废纸篓即可。原版、容器和游戏均保留。升级 Preview 时请只更新原版，再用适配对应构建的工具生成新副本。
 - **回退前先核对容器版本**。副本备份不包含容器。41428 旧副本无法直接使用已更新到 41531 的容器。退出游戏和副本，确认 `Sessions` 为空并准备好匹配的原版和容器备份。将新副本移到其他目录保存，再把备份中的整个 `CrossOver Preview-HSR.app` 移回匹配的原版旁边。v1.0.0 和 v1.1.0 仍要求原来适配的 4.7 游戏文件，无法启动已升级的 4.8。
 
 ## 发行包与许可证
 
-DMG 包含补丁工具、使用说明与第三方许可。补丁工具适用于 Apple 芯片，使用本地签名，未进行 Developer ID 签名或 Apple 公证。源码包包含构建脚本、校验清单、自动测试及第三方许可。发行包不包含 CrossOver、游戏、Windows 文件、账号信息或本机实测素材。
+DMG 包含补丁工具、使用说明与第三方许可。补丁工具适用于 Apple 芯片，使用本地签名，未进行 Developer ID 签名或 Apple 公证。源码包包含构建脚本、校验清单、自动测试、媒体组件的上游源代码及第三方许可。发行包不包含 CrossOver、游戏、Windows 文件、账号信息或本机实测素材。
 
 原创代码和文档采用 [MIT 许可证](LICENSE)。[第三方组件](THIRD_PARTY_NOTICES.md)遵循各自的许可证。
 
-[源码与组件来源](SOURCE_OFFER.md) · [构建与测试](docs/构建与测试.md)
+[下载 v1.3.1 源码](https://github.com/aiwentongxue/HSR-Preview-App-Patch/archive/refs/tags/v1.3.1.zip) · [源码与组件来源](SOURCE_OFFER.md) · [构建与测试](docs/构建与测试.md)

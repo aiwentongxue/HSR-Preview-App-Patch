@@ -214,7 +214,7 @@ func runSession(args []string) (err error) {
 	// in the tested 5K scene. Allow one frame of CPU/GPU overlap.
 	queue := "1"
 	sync := "0"
-	env := graphicsEnvironment(s, pool, queue, sync)
+	env := mediaEnvironment(graphicsEnvironment(s, pool, queue, sync), cx, support)
 	run := func(argv []string) *exec.Cmd {
 		cmd := exec.Command(join(cx, loader), append([]string{join(cx, wrapper)}, argv...)...)
 		cmd.Env = env
@@ -225,6 +225,7 @@ func runSession(args []string) (err error) {
 			name       string
 			argv, need []string
 		}{
+			{videoProbe, []string{windows(join(cx, lib, "tests", videoFixture)), "2560", "1440", "24", "YUY2"}, []string{"MFT inputs=24 outputs=24 changes=23 "}},
 			{"HSRGPU.exe", []string{"11", "adapter", `C:\windows\system32\dxgi.dll`}, []string{"rgba_pixels_verified=1024", "wine_path.hit=1", "image.hit=1"}},
 			{"HSRTemporal.exe", nil, []string{"temporal_color_readback=passed"}},
 			{"HSRWindow.exe", []string{"original-hwnd", "hidden"}, []string{"backbuffer_pixels_verified=133532/133532", "backbuffer_pixels_verified=96000/96000", "frames=72"}},
@@ -236,6 +237,9 @@ func runSession(args []string) (err error) {
 			ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 			bounded := exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...)
 			bounded.Env = cmd.Env
+			if t.name == videoProbe {
+				bounded.Env = append(bounded.Env, "GST_DEBUG=GST_ELEMENT_FACTORY:4", "GST_DEBUG_NO_COLOR=1")
+			}
 			bounded.WaitDelay = 2 * time.Second
 			out, e := bounded.CombinedOutput()
 			expired := ctx.Err() != nil
@@ -247,12 +251,19 @@ func runSession(args []string) (err error) {
 				e = nil
 			}
 			if e != nil {
-				return fmt.Errorf("%s 未通过图形自检 (%w) %.400s", t.name, e, out)
+				return fmt.Errorf("%s 未通过自检 (%w) %.400s", t.name, e, out)
 			}
 			for _, n := range t.need {
 				if !strings.Contains(string(out), n) {
-					return fmt.Errorf("图形自检缺少 %s", n)
+					return fmt.Errorf("%s 自检缺少 %s", t.name, n)
 				}
+			}
+			if t.name == videoProbe {
+				if err := checkVideoTrace(string(out)); err != nil {
+					return err
+				}
+				say("%s H.264 通过 avdec_h264 · 2560×1440 · 24 帧连续变化，前两帧内输出首帧", backend)
+				continue
 			}
 			say("%s %s 通过 %s", backend, t.name, strings.Join(t.need, " "))
 		}
@@ -273,7 +284,7 @@ func runSession(args []string) (err error) {
 	if e = game.unchanged(); e != nil {
 		return e
 	}
-	logEvent("直接启动 " + info + " msync=" + sync)
+	logEvent("直接启动 " + info + " msync=" + sync + " H.264首选=avdec_h264")
 	cmd := run(argv)
 	cmd.Dir = filepath.Dir(game.exe)
 	e = runWithOutput(cmd, wineWatch(p), signals)
